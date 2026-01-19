@@ -64,35 +64,64 @@ router.post("/incoming-call", async (req, res) => {
   // Case 1: Complaint already registered
   
   if (step === "VERIFICATION_COMPLETED") {
-    twiml.say(
-      "Your complaint verification is complete. Thank you for your feedback."
-    );
-    res.type("text/xml");
-    return res.send(twiml.toString());
+    await updateSession(callerPhone, {
+      currentStep: "START",
+      context: {},
+    });
   }
   
   // Case 2: Waiting for verification
   if (step === "AWAITING_VERIFICATION" && context.complaintId) {
-    twiml.say(
-      "Please confirm if your issue has been resolved. Say yes or no."
-    );
-    
-    twiml.gather({
-      input: "speech",
-      action: `/voice/verify?complaintId=${context.complaintId}`,
-      method: "POST",
+    const complaint = await prisma.complaint.findUnique({
+      where: { id: context.complaintId },
     });
-    
+
+    // 🔥 DB is source of truth
+    if (!complaint || complaint.status === "RESOLVED_CONFIRMED") {
+      await updateSession(callerPhone, {
+        currentStep: "START",
+        context: {},
+      });
+    } else {
+      twiml.say(
+        "Please confirm if your issue has been resolved. Say yes or no."
+      );
+
+      twiml.gather({
+        input: "speech",
+        action: `/voice/verify?complaintId=${context.complaintId}`,
+        method: "POST",
+      });
+
+      res.type("text/xml");
+      return res.send(twiml.toString());
+    }
+  }
+
+  
+  if (step === "COMPLAINT_REGISTERED" && context.complaintId) {
+    const complaint = await prisma.complaint.findUnique({
+      where: { id: context.complaintId },
+    });
+    if (!complaint || complaint.status === "RESOLVED_CONFIRMED") {
+      // stale session → reset
+      await updateSession(callerPhone, {
+        currentStep: "START",
+        context: {},
+      });
+    } else {
+      twiml.say(
+        "Please confirm if your issue has been resolved. Say yes or no."
+      );
+
+      twiml.gather({
+        input: "speech",
+        action: `/voice/verify?complaintId=${context.complaintId}`,
+        method: "POST",
+      });
     res.type("text/xml");
     return res.send(twiml.toString());
   }
-  
-  if (step === "COMPLAINT_REGISTERED" && context.complaintId) {
-    twiml.say(
-      "We already have your complaint. Our team is working on it. Thank you."
-    );
-    res.type("text/xml");
-    return res.send(twiml.toString());
   }
   // 🔹 Default: fresh / restart complaint flow
   await updateSession(callerPhone, {
@@ -254,14 +283,6 @@ router.post("/outbound", async (req, res) => {
       action: `${process.env.NGROK_URL}/voice/verify?complaintId=${req.query.complaintId}`,
       method: "POST",
     });
-    // await prisma.callLog.create({
-    //   data: {
-    //     complaintId,
-    //     callSid: req.body.CallSid ?? null,
-    //     direction: "OUTBOUND",
-    //     aiDecision: "INITIATED",
-    //   },
-    // });
 
     res.type("text/xml");
     res.send(twiml.toString());
@@ -288,11 +309,7 @@ router.post("/verify", async (req, res) => {
 
     await updateSession(callerPhone, {
       currentStep: "VERIFICATION_COMPLETED",
-      context: {
-        ...session.context,
-        verificationResult: speech.includes("yes") ? "CONFIRMED" : "REJECTED",
-        completedAt: new Date().toISOString(),
-      },
+      context: {},
     });
   }
 
@@ -306,9 +323,16 @@ router.post("/verify", async (req, res) => {
   console.log("✅ COMPLAINT ID:", complaintId);
   console.log("🎙 SPEECH:", speech);
 
-  await prisma.callLog.update({
+  await prisma.callLog.upsert({
     where: { callSid: req.body.CallSid },
-    data: {
+    update: {
+      aiDecision: speech.includes("yes") ? "CONFIRMED" : "REJECTED",
+      verifiedAt: new Date(),
+    },
+    create: {
+      callSid: req.body.CallSid,
+      complaintId,
+      direction: "OUTBOUND",
       aiDecision: speech.includes("yes") ? "CONFIRMED" : "REJECTED",
       verifiedAt: new Date(),
     },

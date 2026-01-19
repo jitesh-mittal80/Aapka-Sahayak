@@ -2,7 +2,7 @@ export const ALLOWED_CATEGORIES = [
   "GARBAGE",
   "WATER",
   "SEWER",
-  "ROADS",
+  "ROAD",
   "STREET_LIGHT",
   "OTHER",
 ];

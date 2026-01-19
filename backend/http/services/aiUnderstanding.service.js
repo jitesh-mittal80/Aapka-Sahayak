@@ -64,7 +64,7 @@ export async function analyzeComplaint(text) {
 You are an AI system for a municipal corporation.
 
 Classify the complaint into EXACTLY ONE of these categories:
-GARBAGE, WATER, SEWER, ROADS, STREET_LIGHT, OTHER
+GARBAGE, WATER, SEWER, ROAD, STREET_LIGHT, OTHER
 
 Return ONLY valid JSON.
 No explanation. No markdown.
