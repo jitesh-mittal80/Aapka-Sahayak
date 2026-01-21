@@ -1,4 +1,4 @@
-import { FileText, Users, Phone } from 'lucide-react';
+import { FileText, Users, Phone, CalendarDays } from 'lucide-react';
 import {
   Sidebar,
   SidebarContent,
@@ -16,6 +16,7 @@ const menuItems = [
   { title: 'Complaints', id: 'complaints', icon: FileText },
   { title: 'Citizens', id: 'citizens', icon: Users },
   { title: 'Call Logs', id: 'calllogs', icon: Phone },
+  { title: "Today's Activity", id: 'today', icon: CalendarDays },
 ];
 
 interface AppSidebarProps {

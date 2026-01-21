@@ -7,6 +7,7 @@ import Navbar from '@/components/Navbar';
 import ComplaintsTable from '@/components/ComplaintsTable';
 import CitizensTable from '@/components/CitizensTable';
 import CallLogsTable from '@/components/CallLogsTable';
+import TodayActivity from '@/components/TodayActivity';
 import { Citizen, CallLog } from "@/types/admin";
 import api from "@/lib/api";
 import { useLocation } from "react-router-dom";
@@ -32,7 +33,6 @@ const Dashboard = () => {
   const { isAuthenticated } = useAuth();
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState('complaints');
-  // const [complaints, setComplaints] = useState<Complaint[]>([]);
   const [complaints, setComplaints] = useState<any[]>([]);
   const [citizens, setCitizens] = useState<Citizen[]>([]);
   const [callLogs, setCallLogs] = useState<CallLog[]>([]);
@@ -59,17 +59,6 @@ const Dashboard = () => {
     setCallLogs(res.data ?? []);
   }
 
-  // useEffect(() => {
-  //   // if (loading) return;
-    
-  //   if (!isAuthenticated) {
-  //     navigate("/login");
-  //     return;
-  //   }
-
-  //   fetchComplaints();
-  // }, [loading, isAuthenticated]);
-
   useEffect(() => {
     if (!isAuthenticated) return;
 
@@ -85,18 +74,28 @@ const Dashboard = () => {
           title: 'Ongoing Complaints',
           description: 'Review and manage active complaint cases',
           component: <ComplaintsTable complaints={complaints} refreshComplaints={fetchComplaints} />,
+          isCard: true,
         };
       case 'citizens':
         return {
           title: 'Registered Citizens',
           description: 'View all registered citizens and their details',
           component: <CitizensTable citizens={citizens} />,
+          isCard: true,
         };
       case 'calllogs':
         return {
           title: 'Call Logs',
           description: 'Track verification calls and AI decisions',
           component: <CallLogsTable callLogs={callLogs} />,
+          isCard: true,
+        };
+      case 'today':
+        return {
+          title: "Today's Activity",
+          description: 'Overview of today’s complaints and resolutions',
+          component: <TodayActivity />,
+          isCard: false,
         };
       default:
         return {
@@ -121,19 +120,29 @@ const Dashboard = () => {
           </Navbar>
           
           <main className="flex-1 p-4 sm:p-6 lg:p-8">
-            <Card className="shadow-sm border-border">
-              <CardHeader className="pb-4">
-                <CardTitle className="text-xl font-semibold text-foreground">
-                  {tabContent.title}
-                </CardTitle>
-                <CardDescription className="text-muted-foreground">
-                  {tabContent.description}
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
+            {tabContent.isCard ? (
+              <Card className="shadow-sm border-border">
+                <CardHeader className="pb-4">
+                  <CardTitle className="text-xl font-semibold text-foreground">
+                    {tabContent.title}
+                  </CardTitle>
+                  <CardDescription className="text-muted-foreground">
+                    {tabContent.description}
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  {tabContent.component}
+                </CardContent>
+              </Card>
+            ) : (
+              <div>
+                <div className="mb-6">
+                  <h1 className="text-xl font-semibold text-foreground">{tabContent.title}</h1>
+                  <p className="text-muted-foreground">{tabContent.description}</p>
+                </div>
                 {tabContent.component}
-              </CardContent>
-            </Card>
+              </div>
+            )}
           </main>
         </div>
       </div>
