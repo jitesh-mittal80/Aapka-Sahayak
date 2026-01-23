@@ -1,15 +1,22 @@
+import { useEffect, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import StatusBadge from './StatusBadge';
 import { FileText, CheckCircle, Phone } from 'lucide-react';
-import { mockComplaints } from '@/data/mockComplaints';
-import { mockCallLogs } from '@/data/mockCallLogs';
+import api from "@/lib/api";
 
 const TodayActivity = () => {
-  // Filter today's data (using mock data - in real app would filter by actual date)
-  const todayComplaints = mockComplaints.filter(c => c.status === 'Pending' || c.status === 'In Progress'); 
-  const resolvedToday = mockComplaints.filter(c => c.status === 'Verified');
-  const todayCallLogs = mockCallLogs.slice(0, 3);
+  // // Filter today's data (using mock data - in real app would filter by actual date)
+  // const todayComplaints = mockComplaints.filter(c => c.status === 'Pending' || c.status === 'In Progress'); 
+  // const resolvedToday = mockComplaints.filter(c => c.status === 'Verified');
+  // const todayCallLogs = mockCallLogs.slice(0, 3);
+  const [data, setData] = useState<any>(null);
+  useEffect(() => {
+    api
+      .get("/api/admin/today-activity")
+      .then(res => setData(res.data))
+      .catch(err => console.error("Today activity error", err));
+  }, []);
 
   return (
     <div className="space-y-6">
@@ -23,7 +30,7 @@ const TodayActivity = () => {
               </div>
               <div>
                 <p className="text-sm text-muted-foreground">New Complaints</p>
-                <p className="text-3xl font-bold text-foreground">{todayComplaints.length}</p>
+                <p className="text-3xl font-bold text-foreground">{data?.summary.newComplaints ?? 0}</p>
               </div>
             </div>
           </CardContent>
@@ -37,7 +44,7 @@ const TodayActivity = () => {
               </div>
               <div>
                 <p className="text-sm text-muted-foreground">Resolved Today</p>
-                <p className="text-3xl font-bold text-foreground">{resolvedToday.length}</p>
+                <p className="text-3xl font-bold text-foreground">{data?.summary.resolvedToday ?? 0}</p>
               </div>
             </div>
           </CardContent>
@@ -51,7 +58,7 @@ const TodayActivity = () => {
               </div>
               <div>
                 <p className="text-sm text-muted-foreground">Calls Made</p>
-                <p className="text-3xl font-bold text-foreground">{todayCallLogs.length}</p>
+                <p className="text-3xl font-bold text-foreground">{data?.summary.callsMade ?? 0}</p>
               </div>
             </div>
           </CardContent>
@@ -78,8 +85,8 @@ const TodayActivity = () => {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {todayComplaints.length > 0 ? (
-                  todayComplaints.map((complaint) => (
+                {data?.summary.newComplaints ?? 0 > 0 ? (
+                  data?.summary.newComplaints.map((complaint) => (
                     <TableRow key={complaint.id} className="hover:bg-muted/30">
                       <TableCell className="font-medium">{complaint.id}</TableCell>
                       <TableCell>{complaint.type}</TableCell>
@@ -122,8 +129,8 @@ const TodayActivity = () => {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {resolvedToday.length > 0 ? (
-                  resolvedToday.map((complaint) => (
+                {data?.summary.resolvedToday ?? 0 > 0 ? (
+                  data?.summary.resolvedToday.map((complaint) => (
                     <TableRow key={complaint.id} className="hover:bg-muted/30">
                       <TableCell className="font-medium">{complaint.id}</TableCell>
                       <TableCell>{complaint.type}</TableCell>
@@ -166,8 +173,8 @@ const TodayActivity = () => {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {todayCallLogs.length > 0 ? (
-                  todayCallLogs.map((log) => (
+                {data?.summary.callsMade ?? 0 > 0 ? (
+                  data?.summary.callsMade.map((log) => (
                     <TableRow key={log.id} className="hover:bg-muted/30">
                       <TableCell className="font-medium font-mono text-sm">{log.callSid}</TableCell>
                       <TableCell>{log.complaintId}</TableCell>

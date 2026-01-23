@@ -14,6 +14,7 @@ import adminComplaintRoutes from "./http/routes/adminComplaint.routes.js";
 import adminCallRoutes from "./http/routes/adminCall.routes.js";
 import adminCitizenRoutes from "./http/routes/adminCitizen.routes.js";
 import adminCallLogRoutes from "./http/routes/adminCallLog.routes.js";
+import adminDashboardRoutes from "./http/routes/adminDashboard.routes.js";
 
 dotenv.config();
 
@@ -44,6 +45,7 @@ app.use("/api/admin", adminCallRoutes);
 app.use("/api/admin", adminCitizenRoutes);
 app.use("/api/admin", adminCallLogRoutes);
 app.use("/api/auth", authRouters);
+app.use("/api/admin", adminDashboardRoutes);
 
 // Server 
 const server = http.createServer(app);
