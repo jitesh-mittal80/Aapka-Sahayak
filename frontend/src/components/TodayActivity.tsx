@@ -85,8 +85,8 @@ const TodayActivity = () => {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {data?.summary.newComplaints ?? 0 > 0 ? (
-                  data?.summary.newComplaints.map((complaint) => (
+                {data?.newComplaints?.length > 0 ? (
+                  data?.newComplaints.map((complaint) => (
                     <TableRow key={complaint.id} className="hover:bg-muted/30">
                       <TableCell className="font-medium">{complaint.id}</TableCell>
                       <TableCell>{complaint.type}</TableCell>
@@ -129,8 +129,8 @@ const TodayActivity = () => {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {data?.summary.resolvedToday ?? 0 > 0 ? (
-                  data?.summary.resolvedToday.map((complaint) => (
+                {data?.resolvedComplaints?.length > 0 ? (
+                  data?.resolvedComplaints.map((complaint) => (
                     <TableRow key={complaint.id} className="hover:bg-muted/30">
                       <TableCell className="font-medium">{complaint.id}</TableCell>
                       <TableCell>{complaint.type}</TableCell>
@@ -173,8 +173,8 @@ const TodayActivity = () => {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {data?.summary.callsMade ?? 0 > 0 ? (
-                  data?.summary.callsMade.map((log) => (
+                {data?.callLogs?.length > 0 ? (
+                  data?.callLogs.map((log) => (
                     <TableRow key={log.id} className="hover:bg-muted/30">
                       <TableCell className="font-medium font-mono text-sm">{log.callSid}</TableCell>
                       <TableCell>{log.complaintId}</TableCell>
