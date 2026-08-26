@@ -183,8 +183,6 @@ Built as a learning‑driven, real‑world inspired project to understand **full
 
 ## Testing & Validation
 
-The application was tested using the existing production codebase without modifying the source code.
-
 ### API Performance Testing
 - **1,000 sequential requests** tested against `GET /api/admin/complaints`
 - **Average response time:** 1.89 ms
