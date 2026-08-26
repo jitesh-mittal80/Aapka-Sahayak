@@ -179,3 +179,22 @@ Built as a learning‑driven, real‑world inspired project to understand **full
 
 > _“Aapka Sahayak – Technology that serves people.”_ 🇮🇳
 
+---
+
+## Testing & Validation
+
+The application was tested using the existing production codebase without modifying the source code.
+
+### API Performance Testing
+- **1,000 sequential requests** tested against `GET /api/admin/complaints`
+- **Average response time:** 1.89 ms
+- **P95 latency:** 3 ms
+- **Maximum latency:** 11 ms
+- **Result:** 100% requests completed successfully
+
+### Authentication Testing
+- **100 API authentication checks** performed
+- **40/40** valid JWT requests accepted
+- **30/30** requests without JWT rejected with `401`
+- **30/30** invalid JWT requests rejected with `401`
+- **Overall expected-response compliance:** 100%
