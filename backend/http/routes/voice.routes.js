@@ -6,6 +6,7 @@ import { getOrCreateSession, updateSession } from "../services/session.service.j
 import { generateSessionSummary } from "../services/sessionSummary.service.js";
 
 const router = express.Router();
+router.use(twilio.webhook({ protocol: "https" }));
 const VoiceResponse = twilio.twiml.VoiceResponse;
 
 router.post("/incoming-call", async (req, res) => {
@@ -22,7 +23,7 @@ router.post("/incoming-call", async (req, res) => {
   const session = await getOrCreateSession(callerPhone);
   const step = session.currentStep;
   const context = session.context || {};
-  
+
   // 🧹 STEP 8.3 — SESSION TTL (24 hours)
   const TWENTY_FOUR_HOURS = 24 * 60 * 60 * 1000;
   const now = Date.now();
@@ -30,8 +31,7 @@ router.post("/incoming-call", async (req, res) => {
   if (
     session.lastActiveAt &&
     now - new Date(session.lastActiveAt).getTime() > TWENTY_FOUR_HOURS
-  ) 
-  {
+  ) {
     const hadSummary = !!context.summary;
 
     await updateSession(callerPhone, {
@@ -43,7 +43,7 @@ router.post("/incoming-call", async (req, res) => {
       twiml.say(
         "Welcome back. I see that your last complaint was already resolved."
       );
-    } 
+    }
 
     const gather = twiml.gather({
       input: "speech",
@@ -60,16 +60,16 @@ router.post("/incoming-call", async (req, res) => {
 
 
   // 🔁 STEP 8.2b — RESUME LOGIC
-  
+
   // Case 1: Complaint already registered
-  
+
   if (step === "VERIFICATION_COMPLETED") {
     await updateSession(callerPhone, {
       currentStep: "START",
       context: {},
     });
   }
-  
+
   // Case 2: Waiting for verification
   if (step === "AWAITING_VERIFICATION" && context.complaintId) {
     const complaint = await prisma.complaint.findUnique({
@@ -98,7 +98,7 @@ router.post("/incoming-call", async (req, res) => {
     }
   }
 
-  
+
   if (step === "COMPLAINT_REGISTERED" && context.complaintId) {
     const complaint = await prisma.complaint.findUnique({
       where: { id: context.complaintId },
@@ -119,9 +119,9 @@ router.post("/incoming-call", async (req, res) => {
         action: `/voice/verify?complaintId=${context.complaintId}`,
         method: "POST",
       });
-    res.type("text/xml");
-    return res.send(twiml.toString());
-  }
+      res.type("text/xml");
+      return res.send(twiml.toString());
+    }
   }
   // 🔹 Default: fresh / restart complaint flow
   await updateSession(callerPhone, {
@@ -212,9 +212,9 @@ router.post("/complaint-text", async (req, res) => {
       });
       await prisma.callLog.update({
         where: { callSid: req.body.CallSid },
-        data: { 
-          aiDecision: finalCategory, 
-          confidence: aiResult.confidence ?? null, 
+        data: {
+          aiDecision: finalCategory,
+          confidence: aiResult.confidence ?? null,
         },
       });
 
@@ -255,9 +255,9 @@ router.post("/outbound", async (req, res) => {
     if (!complaint) {
       throw new Error("Complaint not found");
     }
-    
+
     const callerPhone = complaint.citizenPhone;
-    
+
     await updateSession(callerPhone, {
       currentStep: "AWAITING_VERIFICATION",
       context: {
@@ -273,8 +273,8 @@ router.post("/outbound", async (req, res) => {
         language: "en-IN",
       },
       "Hello. This is Aapka Sahayak calling from the Municipal Corporation. " +
-        "Your complaint has been marked as resolved. " +
-        "Please say YES if the issue is resolved, or NO if it is not."
+      "Your complaint has been marked as resolved. " +
+      "Please say YES if the issue is resolved, or NO if it is not."
     );
 
     twiml.gather({
@@ -286,7 +286,7 @@ router.post("/outbound", async (req, res) => {
 
     res.type("text/xml");
     res.send(twiml.toString());
-  } 
+  }
   catch (err) {
     console.error("Voice outbound error:", err);
     res.status(500).send("Voice error");
@@ -297,7 +297,7 @@ router.post("/verify", async (req, res) => {
   console.log("========== VOICE VERIFY HIT ==========");
   console.log("QUERY:", req.query);
   console.log("BODY:", req.body);
-  
+
   const twiml = new VoiceResponse();
 
   const callerPhone = req.body.From;
@@ -323,30 +323,33 @@ router.post("/verify", async (req, res) => {
   console.log("✅ COMPLAINT ID:", complaintId);
   console.log("🎙 SPEECH:", speech);
 
+  const saidNo = /\b(no|not)\b/.test(speech);
+  const saidYes = !saidNo && /\byes\b/.test(speech);
+  const decision = saidYes ? "CONFIRMED" : saidNo ? "REJECTED" : "UNCLEAR";
+  const log = {
+    aiDecision: decision,
+    verifiedAt: decision === "UNCLEAR" ? null : new Date(),
+  };
+
   await prisma.callLog.upsert({
     where: { callSid: req.body.CallSid },
-    update: {
-      aiDecision: speech.includes("yes") ? "CONFIRMED" : "REJECTED",
-      verifiedAt: new Date(),
-    },
-    create: {
-      callSid: req.body.CallSid,
-      complaintId,
-      direction: "OUTBOUND",
-      aiDecision: speech.includes("yes") ? "CONFIRMED" : "REJECTED",
-      verifiedAt: new Date(),
-    },
+    update: log,
+    create: { callSid: req.body.CallSid, complaintId, direction: "OUTBOUND", ...log },
   });
 
-  if (speech.includes("yes")) {
-    console.log("➡️ UPDATING STATUS TO CLOSED");
+  if (decision !== "UNCLEAR") {
     await prisma.complaint.update({
       where: { id: complaintId },
-      data: { status: "RESOLVED_CONFIRMED" },
+      data: { status: saidYes ? "RESOLVED_CONFIRMED" : "REOPENED" },
     });
   }
 
-  twiml.say("Thank you. Your complaint has been closed.");
+  const replies = {
+    CONFIRMED: "Thank you. Your complaint has been closed.",
+    REJECTED: "Thank you. Your complaint has been reopened.",
+    UNCLEAR: "Sorry, we could not understand. Your complaint is still pending.",
+  };
+  twiml.say(replies[decision]);
   res.type("text/xml");
   res.send(twiml.toString());
   generateSessionSummary(callerPhone).catch(console.error);
