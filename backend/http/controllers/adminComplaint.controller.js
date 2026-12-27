@@ -23,7 +23,7 @@ export const updateComplaintStatus = async (req, res) => {
 
   try {
     const updated = await prisma.complaint.update({
-      where: { id: Number(id) },
+      where: { id },
       data: { status },
     });
 
